@@ -129,6 +129,6 @@ Verification included:
 
 ## Author
 
-**Eslam Khamis Khattab**
+**Eslam **
 
 Network Engineering | CCNA 200-301 Topics
