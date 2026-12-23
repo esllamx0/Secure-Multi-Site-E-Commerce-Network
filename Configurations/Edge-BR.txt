@@ -1,0 +1,211 @@
+Edge-BR#show running-config
+Building configuration...
+
+Current configuration : 4081 bytes
+!
+version 15.1
+service timestamps log datetime msec
+service timestamps debug datetime msec
+service password-encryption
+!
+hostname Edge-BR
+!
+!
+!
+!
+!
+clock timezone EET 2
+!
+!
+!
+!
+no ip cef
+ipv6 unicast-routing
+!
+no ipv6 cef
+!
+!
+!
+username netadmin secret <REDACTED>
+!
+!
+license udi pid CISCO2911/K9 sn FTX1524U9Z1-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+no ip domain-lookup
+ip domain-name ecom.local
+!
+!
+spanning-tree mode pvst
+!
+class-map match-any MGMT
+ match access-group name QOS_MGMT
+class-map match-any WEB
+ match access-group name QOS_WEB
+!
+policy-map WAN_OUT
+ class MGMT
+  bandwidth percent 20
+ class WEB
+  bandwidth percent 30
+ class class-default
+  fair-queue
+!
+!
+!
+!
+!
+interface GigabitEthernet0/0
+ no ip address
+ duplex auto
+ speed auto
+ shutdown
+!
+interface GigabitEthernet0/1
+ no ip address
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1.99
+ encapsulation dot1Q 99 native
+ no ip address
+!
+interface GigabitEthernet0/1.110
+ encapsulation dot1Q 110
+ ip address 10.20.10.1 255.255.255.128
+ ip helper-address 10.10.30.10
+ ip access-group BR_STAFF_IN in
+ ipv6 address FE80::2 link-local
+ ipv6 address 2001:DB8:20:110::1/64
+ ipv6 ospf 1 area 0
+!
+interface GigabitEthernet0/1.120
+ encapsulation dot1Q 120
+ ip address 10.20.20.1 255.255.255.192
+ ip helper-address 10.10.30.10
+ ip access-group BR_GUEST_IN in
+ ipv6 traffic-filter BR_GUEST6_IN in
+ ipv6 address FE80::2 link-local
+ ipv6 address 2001:DB8:20:120::1/64
+ ipv6 ospf 1 area 0
+!
+interface GigabitEthernet0/1.150
+ encapsulation dot1Q 150
+ ip address 10.20.50.1 255.255.255.240
+!
+interface GigabitEthernet0/2
+ no ip address
+ duplex auto
+ speed auto
+ shutdown
+!
+interface Serial0/0/0
+ description To HQ
+ ip address 10.255.0.10 255.255.255.252
+ service-policy output WAN_OUT
+ ipv6 address FE80::2 link-local
+ ipv6 address 2001:DB8:0:1::2/64
+ ipv6 ospf 1 area 0
+!
+interface Serial0/0/1
+ no ip address
+ clock rate 2000000
+ shutdown
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router ospf 1
+ router-id 4.4.4.4
+ log-adjacency-changes
+ passive-interface default
+ no passive-interface Serial0/0/0
+ network 10.255.0.8 0.0.0.3 area 0
+ network 10.20.0.0 0.0.255.255 area 0
+!
+ipv6 router ospf 1
+ router-id 4.4.4.4
+ log-adjacency-changes
+ passive-interface GigabitEthernet0/1.110
+ passive-interface GigabitEthernet0/1.120
+!
+ip classless
+!
+ip flow-export version 9
+!
+!
+ip access-list extended BR_STAFF_IN
+ permit udp any eq bootpc any eq bootps
+ permit udp 10.20.10.0 0.0.0.127 host 10.10.60.11 eq domain
+ permit icmp 10.20.10.0 0.0.0.127 10.20.10.0 0.0.0.127
+ permit ip 10.20.10.0 0.0.0.127 10.10.30.0 0.0.0.63
+ permit tcp 10.20.10.0 0.0.0.127 172.16.100.0 0.0.0.15 eq www
+ permit tcp 10.20.10.0 0.0.0.127 172.16.100.0 0.0.0.15 eq 443
+ deny ip 10.20.10.0 0.0.0.127 10.0.0.0 0.255.255.255
+ deny ip 10.20.10.0 0.0.0.127 172.16.0.0 0.15.255.255
+ permit ip any any
+ip access-list extended BR_GUEST_IN
+ permit udp any eq bootpc any eq bootps
+ permit udp 10.20.20.0 0.0.0.63 host 10.10.60.11 eq domain
+ permit icmp 10.20.20.0 0.0.0.63 10.20.20.0 0.0.0.63
+ deny ip 10.20.20.0 0.0.0.63 10.0.0.0 0.255.255.255
+ deny ip 10.20.20.0 0.0.0.63 172.16.0.0 0.15.255.255
+ permit ip any any
+access-list 10 permit 10.10.50.0 0.0.0.31
+access-list 10 permit 10.10.60.0 0.0.0.31
+ip access-list extended QOS_MGMT
+ permit tcp any any eq 22
+ permit tcp any eq 22 any
+ip access-list extended QOS_WEB
+ permit tcp any any eq www
+ permit tcp any any eq 443
+ permit tcp any eq www any
+ permit tcp any eq 443 any
+ipv6 access-list BR_GUEST6_IN
+ deny ipv6 2001:DB8:20:120::/64 2001:DB8:100::/64
+ deny ipv6 2001:DB8:20:120::/64 2001:DB8:20:110::/64
+ permit ipv6 any any
+!
+banner motd ^CAuthorized access only. All activity is monitored.^C
+!
+!
+!
+!
+logging 10.10.60.10
+line con 0
+ exec-timeout 0 0
+ logging synchronous
+ privilege level 15
+!
+line aux 0
+!
+line vty 0 4
+ access-class 10 in
+ exec-timeout 0 0
+ logging synchronous
+ login local
+ transport input ssh
+ privilege level 15
+line vty 5 15
+ access-class 10 in
+ exec-timeout 0 0
+ logging synchronous
+ login local
+ transport input ssh
+ privilege level 15
+!
+!
+ntp server 10.10.60.10
+!
+end

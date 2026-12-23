@@ -1,0 +1,212 @@
+Edge-HQ#show running-config
+Building configuration...
+
+Current configuration : 4331 bytes
+!
+version 15.1
+service timestamps log datetime msec
+service timestamps debug datetime msec
+service password-encryption
+!
+hostname Edge-HQ
+!
+!
+!
+!
+!
+clock timezone EET 2
+!
+!
+!
+!
+no ip cef
+ipv6 unicast-routing
+!
+no ipv6 cef
+!
+!
+!
+username netadmin secret <REDACTED>
+!
+!
+license udi pid CISCO2911/K9 sn FTX1524T412-
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+no ip domain-lookup
+ip domain-name ecom.local
+!
+!
+spanning-tree mode pvst
+!
+class-map match-any MGMT
+ match access-group name QOS_MGMT
+class-map match-any WEB
+ match access-group name QOS_WEB
+!
+policy-map WAN_OUT
+ class MGMT
+  bandwidth percent 20
+ class WEB
+  bandwidth percent 30
+ class class-default
+  fair-queue
+!
+!
+!
+!
+!
+interface GigabitEthernet0/0
+ description To Core1
+ ip address 10.255.0.1 255.255.255.252
+ ip nat inside
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/1
+ description To Core2
+ ip address 10.255.0.5 255.255.255.252
+ ip nat inside
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+ description DMZ
+ ip address 172.16.100.1 255.255.255.240
+ ip nat inside
+ ip access-group DMZ_IN in
+ ipv6 traffic-filter DMZ6_IN in
+ duplex auto
+ speed auto
+ ipv6 address FE80::1 link-local
+ ipv6 address 2001:DB8:100::1/64
+ ipv6 ospf 1 area 0
+!
+interface Serial0/0/0
+ description To ISP
+ ip address 203.0.113.1 255.255.255.252
+ ip nat outside
+ ip access-group INET_IN in
+ ipv6 address FE80::1 link-local
+ ipv6 address 2001:DB8:0:2::1/64
+ clock rate 2000000
+!
+interface Serial0/0/1
+ description To Branch
+ ip address 10.255.0.9 255.255.255.252
+ ip nat inside
+ service-policy output WAN_OUT
+ ipv6 address FE80::1 link-local
+ ipv6 address 2001:DB8:0:1::1/64
+ ipv6 ospf 1 area 0
+ clock rate 64000
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+router ospf 1
+ router-id 3.3.3.3
+ log-adjacency-changes
+ passive-interface default
+ no passive-interface GigabitEthernet0/0
+ no passive-interface GigabitEthernet0/1
+ no passive-interface Serial0/0/1
+ network 10.255.0.0 0.0.0.3 area 0
+ network 10.255.0.4 0.0.0.3 area 0
+ network 10.255.0.8 0.0.0.3 area 0
+ network 172.16.100.0 0.0.0.15 area 0
+ default-information originate
+!
+ipv6 router ospf 1
+ router-id 3.3.3.3
+ default-information originate
+ log-adjacency-changes
+ passive-interface GigabitEthernet0/2
+!
+ip nat inside source list 1 interface Serial0/0/0 overload
+ip nat inside source static 172.16.100.10 203.0.113.10 
+ip classless
+ip route 0.0.0.0 0.0.0.0 203.0.113.2 
+!
+ip flow-export version 9
+!
+ipv6 route ::/0 2001:DB8:0:2::2
+!
+access-list 1 permit 10.10.0.0 0.0.255.255
+access-list 1 permit 10.20.0.0 0.0.255.255
+ip access-list extended DMZ_IN
+ permit icmp 172.16.100.0 0.0.0.15 172.16.100.0 0.0.0.15
+ permit tcp 172.16.100.0 0.0.0.15 10.10.60.0 0.0.0.31 range 1514 1515
+ permit udp 172.16.100.0 0.0.0.15 10.10.60.0 0.0.0.31 eq 514
+ permit tcp 172.16.100.0 0.0.0.15 10.0.0.0 0.255.255.255 established
+ permit icmp 172.16.100.0 0.0.0.15 10.0.0.0 0.255.255.255 echo-reply
+ deny ip 172.16.100.0 0.0.0.15 10.0.0.0 0.255.255.255
+ permit ip any any
+ip access-list extended INET_IN
+ deny ip 10.0.0.0 0.255.255.255 any
+ deny ip 172.16.0.0 0.15.255.255 any
+ deny ip 192.168.0.0 0.0.255.255 any
+ permit tcp any host 203.0.113.10 eq www
+ permit tcp any host 203.0.113.10 eq 443
+ permit tcp any host 203.0.113.1 established
+ permit icmp any host 203.0.113.1 echo-reply
+ permit udp any eq domain host 203.0.113.1
+ deny ip any any
+access-list 10 permit 10.10.50.0 0.0.0.31
+access-list 10 permit 10.10.60.0 0.0.0.31
+ip access-list extended QOS_MGMT
+ permit tcp any any eq 22
+ permit tcp any eq 22 any
+ip access-list extended QOS_WEB
+ permit tcp any any eq www
+ permit tcp any any eq 443
+ permit tcp any eq www any
+ permit tcp any eq 443 any
+ipv6 access-list DMZ6_IN
+ permit tcp 2001:DB8:100::/64 2001:DB8:20::/48
+ permit icmp 2001:DB8:100::/64 2001:DB8:20::/48 echo-reply
+ deny ipv6 2001:DB8:100::/64 2001:DB8:20::/48
+ permit ipv6 any any
+!
+banner motd ^CAuthorized access only. All activity is monitored.^C
+!
+!
+!
+!
+logging 10.10.60.10
+line con 0
+ exec-timeout 0 0
+ logging synchronous
+ privilege level 15
+!
+line aux 0
+!
+line vty 0 4
+ access-class 10 in
+ exec-timeout 0 0
+ logging synchronous
+ login local
+ transport input ssh
+ privilege level 15
+line vty 5 15
+ access-class 10 in
+ exec-timeout 0 0
+ logging synchronous
+ login local
+ transport input ssh
+ privilege level 15
+!
+!
+ntp server 10.10.60.10
+!
+end

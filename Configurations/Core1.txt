@@ -1,0 +1,307 @@
+
+Core1#enable
+Core1#show running-config
+Building configuration...
+
+Current configuration : 6272 bytes
+!
+version 12.2(37)SE1
+service timestamps log datetime msec
+service timestamps debug datetime msec
+service password-encryption
+!
+hostname Core1
+!
+!
+no profinet
+!
+!
+!
+clock timezone EET 2
+!
+!
+!
+ip routing
+!
+!
+!
+!
+username netadmin secret <REDACTED>
+username radadmin privilege 15 secret <REDACTED>
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+!
+ip ssh version 2
+no ip domain-lookup
+ip domain-name ecom.local
+!
+!
+vtp mode transparent
+!
+spanning-tree mode rapid-pvst
+spanning-tree vlan 10,30,50 priority 24576
+spanning-tree vlan 20,40,60 priority 28672
+!
+!
+!
+!
+!
+!
+vlan 10
+ name STAFF
+!
+vlan 20
+ name GUEST
+!
+vlan 30
+ name APP
+!
+vlan 40
+ name DB
+!
+vlan 50
+ name MGMT
+!
+vlan 60
+ name SOC
+!
+vlan 99
+ name NATIVE
+!
+vlan 999
+ name BLACKHOLE
+!
+interface Port-channel1
+ switchport trunk native vlan 99
+ switchport trunk allowed vlan 10,20,30,40,50,60,99
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+!
+interface FastEthernet0/1
+ switchport trunk native vlan 99
+ switchport trunk allowed vlan 10,20,30,40,50,60,99
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport nonegotiate
+!
+interface FastEthernet0/2
+ switchport trunk native vlan 99
+ switchport trunk allowed vlan 10,20,30,40,50,60,99
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ switchport nonegotiate
+!
+interface FastEthernet0/3
+!
+interface FastEthernet0/4
+!
+interface FastEthernet0/5
+!
+interface FastEthernet0/6
+!
+interface FastEthernet0/7
+!
+interface FastEthernet0/8
+!
+interface FastEthernet0/9
+!
+interface FastEthernet0/10
+!
+interface FastEthernet0/11
+!
+interface FastEthernet0/12
+!
+interface FastEthernet0/13
+!
+interface FastEthernet0/14
+!
+interface FastEthernet0/15
+!
+interface FastEthernet0/16
+!
+interface FastEthernet0/17
+!
+interface FastEthernet0/18
+!
+interface FastEthernet0/19
+!
+interface FastEthernet0/20
+!
+interface FastEthernet0/21
+!
+interface FastEthernet0/22
+!
+interface FastEthernet0/23
+ switchport trunk native vlan 99
+ switchport trunk allowed vlan 10,20,30,40,50,60,99
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ channel-group 1 mode on
+!
+interface FastEthernet0/24
+ switchport trunk native vlan 99
+ switchport trunk allowed vlan 10,20,30,40,50,60,99
+ switchport trunk encapsulation dot1q
+ switchport mode trunk
+ channel-group 1 mode on
+!
+interface GigabitEthernet0/1
+ description To Edge-HQ
+ no switchport
+ ip address 10.255.0.2 255.255.255.252
+ duplex auto
+ speed auto
+!
+interface GigabitEthernet0/2
+!
+interface Vlan1
+ no ip address
+ shutdown
+!
+interface Vlan10
+ mac-address 0040.0bec.a001
+ ip address 10.10.10.2 255.255.255.0
+ ip helper-address 10.10.30.10
+ ip access-group STAFF_IN in
+ standby 10 ip 10.10.10.1
+ standby 10 priority 110
+ standby 10 preempt
+!
+interface Vlan20
+ mac-address 0040.0bec.a002
+ ip address 10.10.20.2 255.255.255.0
+ ip helper-address 10.10.30.10
+ ip access-group GUEST_IN in
+ standby 20 ip 10.10.20.1
+ standby 20 preempt
+!
+interface Vlan30
+ mac-address 0040.0bec.a003
+ ip address 10.10.30.2 255.255.255.192
+ ip access-group APP_IN in
+ standby 30 ip 10.10.30.1
+ standby 30 priority 110
+ standby 30 preempt
+!
+interface Vlan40
+ mac-address 0040.0bec.a004
+ ip address 10.10.40.2 255.255.255.224
+ ip access-group DB_IN in
+ standby 40 ip 10.10.40.1
+ standby 40 preempt
+!
+interface Vlan50
+ mac-address 0040.0bec.a005
+ ip address 10.10.50.2 255.255.255.224
+ ip access-group MGMT_IN in
+ standby 50 ip 10.10.50.1
+ standby 50 priority 110
+ standby 50 preempt
+!
+interface Vlan60
+ mac-address 0040.0bec.a006
+ ip address 10.10.60.2 255.255.255.224
+ ip access-group SOC_IN in
+ standby 60 ip 10.10.60.1
+ standby 60 preempt
+!
+router ospf 1
+ router-id 1.1.1.1
+ log-adjacency-changes
+ passive-interface default
+ no passive-interface GigabitEthernet0/1
+ network 10.10.0.0 0.0.255.255 area 0
+ network 10.255.0.0 0.0.0.3 area 0
+!
+ip classless
+!
+ip flow-export version 9
+!
+!
+ip access-list extended STAFF_IN
+ permit udp any eq bootpc any eq bootps
+ permit udp 10.10.10.0 0.0.0.255 host 10.10.60.11 eq domain
+ permit icmp 10.10.10.0 0.0.0.255 10.10.10.0 0.0.0.255
+ permit ip 10.10.10.0 0.0.0.255 10.10.30.0 0.0.0.63
+ permit tcp 10.10.10.0 0.0.0.255 172.16.100.0 0.0.0.15 eq www
+ permit tcp 10.10.10.0 0.0.0.255 172.16.100.0 0.0.0.15 eq 443
+ deny ip 10.10.10.0 0.0.0.255 10.0.0.0 0.255.255.255
+ deny ip 10.10.10.0 0.0.0.255 172.16.0.0 0.15.255.255
+ permit ip any any
+ip access-list extended GUEST_IN
+ permit udp any eq bootpc any eq bootps
+ permit udp 10.10.20.0 0.0.0.255 host 10.10.60.11 eq domain
+ permit icmp 10.10.20.0 0.0.0.255 10.10.20.0 0.0.0.255
+ deny ip 10.10.20.0 0.0.0.255 10.0.0.0 0.255.255.255
+ deny ip 10.10.20.0 0.0.0.255 172.16.0.0 0.15.255.255
+ permit ip any any
+ip access-list extended APP_IN
+ permit udp host 10.10.30.10 eq bootps any
+ permit tcp 10.10.30.0 0.0.0.63 any established
+permit icmp 10.10.30.0 0.0.0.63 any echo-reply
+ permit icmp 10.10.30.0 0.0.0.63 10.10.30.0 0.0.0.63
+ permit tcp host 10.10.30.11 10.10.40.0 0.0.0.31 eq 3306
+ permit icmp host 10.10.30.11 10.10.40.0 0.0.0.31 echo
+ permit udp 10.10.30.0 0.0.0.63 10.10.60.0 0.0.0.31 eq 514
+ permit tcp 10.10.30.0 0.0.0.63 10.10.60.0 0.0.0.31 range 1514 1515
+ deny ip 10.10.30.0 0.0.0.63 10.0.0.0 0.255.255.255
+ permit ip any any
+ip access-list extended DB_IN
+ permit udp 10.10.40.0 0.0.0.31 host 224.0.0.2 eq 1985
+ permit tcp 10.10.40.0 0.0.0.31 any established
+ permit icmp 10.10.40.0 0.0.0.31 any echo-reply
+ permit icmp 10.10.40.0 0.0.0.31 10.10.40.0 0.0.0.31
+ permit udp 10.10.40.0 0.0.0.31 10.10.60.0 0.0.0.31 eq 514
+ permit tcp 10.10.40.0 0.0.0.31 10.10.60.0 0.0.0.31 range 1514 1515
+ deny ip any any
+ip access-list extended MGMT_IN
+ permit ip 10.10.50.0 0.0.0.31 any
+ deny ip any any
+ip access-list extended SOC_IN
+ permit ip 10.10.60.0 0.0.0.31 any
+ deny ip any any
+access-list 10 permit 10.10.50.0 0.0.0.31
+access-list 10 permit 10.10.60.0 0.0.0.31
+!
+banner motd ^CAuthorized access only. All activity is monitored.^C
+!
+!
+!
+!
+!
+logging 10.10.60.10
+line con 0
+ exec-timeout 0 0
+ logging synchronous
+ privilege level 15
+!
+line aux 0
+!
+line vty 0 4
+ access-class 10 in
+ exec-timeout 0 0
+ logging synchronous
+ login local
+ transport input ssh
+ privilege level 15
+line vty 5 15
+ access-class 10 in
+ exec-timeout 0 0
+ logging synchronous
+ login local
+ transport input ssh
+ privilege level 15
+!
+!
+!
+ntp server 10.10.60.10
+!
+end
