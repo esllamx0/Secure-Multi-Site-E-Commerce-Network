@@ -74,6 +74,46 @@ Verification included:
 - ACL allowed and denied traffic tests.
 - IPv6 connectivity.
 
+## Network Implementation & Verification Screenshots
+
+### 1. Network Topology
+
+![Network Topology](Screenshots/Topology.png)
+
+### 2. HSRP Gateway Redundancy
+
+![HSRP Core 1](Screenshots/HSRP-Core1.png)
+
+![HSRP Core 2](Screenshots/HSRP-Core2.png)
+
+### 3. OSPF Routing
+
+![OSPF Verification](Screenshots/OSPF-Verification.png)
+
+### 4. EtherChannel
+
+![EtherChannel](Screenshots/EtherChannel.png)
+
+### 5. VLAN Verification
+
+![VLAN Verification](Screenshots/VLAN-Verification.png)
+
+### 6. DHCP Verification
+
+![DHCP Verification](Screenshots/DHCP-Verification.png)
+
+### 7. ACL Configuration
+
+![ACL Configuration](Screenshots/ACL-Configuration.png)
+
+### 8. Wireless Guest Access
+
+![Wireless Guest Access](Screenshots/Wireless-Guest-Access.png)
+
+### 9. SSH Management
+
+![SSH Management](Screenshots/SSH-Management.png)
+
 ## Project Files
 
 - `secure-ecommerce-v1.pkt` – Cisco Packet Tracer topology.
